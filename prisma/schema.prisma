@@ -1,0 +1,190 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  SYSTEM_ADMIN
+  MANAGER
+  CASHIER
+  WAITER
+}
+
+enum OrderType {
+  DINE_IN
+  TAKEAWAY
+  DELIVERY
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PREPARING
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentType {
+  CASH
+  BANK
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String?  @unique
+  password  String
+  role      Role
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  ordersTaken  Order[] @relation("OrderTaker")
+  waiterOrders Order[] @relation("WaiterOrders")
+}
+
+model Rider {
+  id        String   @id @default(uuid())
+  name      String
+  phone     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  orders Order[]
+}
+
+model Floor {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+
+  tables Table[]
+}
+
+model Table {
+  id         String   @id @default(uuid())
+  number     Int
+  seating    Int
+  posX       Float?
+  posY       Float?
+  floorId    String
+  floor      Floor    @relation(fields: [floorId], references: [id])
+  isOccupied Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  orders Order[]
+}
+
+model Category {
+  id   String @id @default(uuid())
+  name String
+
+  items MenuItem[]
+}
+
+model MenuItem {
+  id          String   @id @default(uuid())
+  name        String
+  price       Float
+  isAvailable Boolean  @default(true)
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  recipe     Recipe?
+  orderItems OrderItem[]
+}
+
+model Order {
+  id              String      @id @default(uuid())
+  orderNumber     Int         @unique
+  type            OrderType
+  status          OrderStatus @default(PENDING)
+  customerName    String?
+  customerPhone   String?
+  instructions    String?
+  tableId         String?
+  table           Table?      @relation(fields: [tableId], references: [id])
+  waiterId        String?
+  waiter          User?       @relation("WaiterOrders", fields: [waiterId], references: [id])
+  riderId         String?
+  rider           Rider?      @relation(fields: [riderId], references: [id])
+  takenById       String
+  takenBy         User        @relation("OrderTaker", fields: [takenById], references: [id])
+  isComplimentary Boolean     @default(false)
+  subtotal        Float
+  discount        Float       @default(0)
+  tax             Float       @default(0)
+  serviceCharge   Float       @default(0)
+  deliveryCharges Float       @default(0)
+  total           Float
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  items    OrderItem[]
+  payments Payment[]
+}
+
+model OrderItem {
+  id           String   @id @default(uuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id])
+  menuItemId   String
+  menuItem     MenuItem @relation(fields: [menuItemId], references: [id])
+  quantity     Int
+  price        Float
+  instructions String?
+  createdAt    DateTime @default(now())
+}
+
+model Payment {
+  id        String      @id @default(uuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id])
+  type      PaymentType
+  amount    Float
+  createdAt DateTime    @default(now())
+}
+
+model InventoryItem {
+  id          String   @id @default(uuid())
+  name        String
+  quantity    Float
+  unit        String   @default("pcs")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  recipeItems RecipeItem[]
+}
+
+model Recipe {
+  id         String   @id @default(uuid())
+  menuItemId String   @unique
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  items RecipeItem[]
+}
+
+model RecipeItem {
+  id              String        @id @default(uuid())
+  recipeId        String
+  recipe          Recipe        @relation(fields: [recipeId], references: [id])
+  inventoryItemId String
+  inventoryItem   InventoryItem @relation(fields: [inventoryItemId], references: [id])
+  quantity        Float
+  createdAt       DateTime      @default(now())
+}
+
+model Expense {
+  id          String   @id @default(uuid())
+  title       String
+  amount      Float
+  description String?
+  createdAt   DateTime @default(now())
+}

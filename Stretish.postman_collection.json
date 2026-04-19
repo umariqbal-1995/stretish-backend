@@ -1,0 +1,970 @@
+{
+  "info": {
+    "name": "Stretish — Restaurant Management System",
+    "_postman_id": "stretish-rms-v1",
+    "description": "Complete API collection for Stretish Pakistani Fast Food Restaurant Management System.\n\n**Setup:**\n1. Set `baseUrl` variable to `http://localhost:3000`\n2. Run **Auth / Login (Cashier)** or any login request first — token is auto-saved\n3. Manager PIN is `1234`\n\n**Test Flow (happy path):**\nLogin → Create Order → Confirm Order (inventory deducted) → Add Payment → Complete Order",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl",    "value": "http://localhost:3000", "type": "string" },
+    { "key": "token",      "value": "", "type": "string" },
+    { "key": "orderId",    "value": "", "type": "string" },
+    { "key": "menuItemId", "value": "", "type": "string" },
+    { "key": "tableId",    "value": "tbl-g01", "type": "string" },
+    { "key": "riderId",    "value": "rider-001", "type": "string" },
+    { "key": "categoryId", "value": "", "type": "string" },
+    { "key": "userId",     "value": "", "type": "string" },
+    { "key": "inventoryId","value": "", "type": "string" }
+  ],
+  "item": [
+
+    {
+      "name": "🔐 Auth",
+      "item": [
+        {
+          "name": "Login — Admin",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 200) {",
+            "  const json = pm.response.json();",
+            "  pm.collectionVariables.set('token', json.data.token);",
+            "  pm.test('Login success', () => pm.response.to.have.status(200));",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"0300-1111001\",\n  \"password\": \"admin123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] }
+          }
+        },
+        {
+          "name": "Login — Manager",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 200) {",
+            "  const json = pm.response.json();",
+            "  pm.collectionVariables.set('token', json.data.token);",
+            "  pm.test('Login success', () => pm.response.to.have.status(200));",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"0300-1111002\",\n  \"password\": \"manager123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] }
+          }
+        },
+        {
+          "name": "Login — Cashier",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 200) {",
+            "  const json = pm.response.json();",
+            "  pm.collectionVariables.set('token', json.data.token);",
+            "  pm.test('Login success', () => pm.response.to.have.status(200));",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"0300-1111003\",\n  \"password\": \"cashier123\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api","auth","login"] }
+          }
+        },
+        {
+          "name": "Verify Manager PIN",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"pin\": \"1234\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/verify-pin", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-pin"] }
+          }
+        },
+        {
+          "name": "Verify Manager PIN — Wrong (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"pin\": \"0000\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/auth/verify-pin", "host": ["{{baseUrl}}"], "path": ["api","auth","verify-pin"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "👤 Users",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api","users"] }
+          }
+        },
+        {
+          "name": "Create User (Waiter)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  pm.collectionVariables.set('userId', pm.response.json().data.id);",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test Waiter\",\n  \"phone\": \"0321-9999001\",\n  \"password\": \"waiter123\",\n  \"role\": \"WAITER\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/users", "host": ["{{baseUrl}}"], "path": ["api","users"] }
+          }
+        },
+        {
+          "name": "Get User by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api","users","{{userId}}"] }
+          }
+        },
+        {
+          "name": "Update User",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Updated Waiter Name\",\n  \"isActive\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/users/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api","users","{{userId}}"] }
+          }
+        },
+        {
+          "name": "Deactivate User",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/users/{{userId}}", "host": ["{{baseUrl}}"], "path": ["api","users","{{userId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🍔 Menu",
+      "item": [
+        {
+          "name": "Get All Categories",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/menu/categories", "host": ["{{baseUrl}}"], "path": ["api","menu","categories"] }
+          }
+        },
+        {
+          "name": "Create Category",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  pm.collectionVariables.set('categoryId', pm.response.json().data.id);",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test Category\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/menu/categories", "host": ["{{baseUrl}}"], "path": ["api","menu","categories"] }
+          }
+        },
+        {
+          "name": "Update Category",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Updated Category\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/menu/categories/{{categoryId}}", "host": ["{{baseUrl}}"], "path": ["api","menu","categories","{{categoryId}}"] }
+          }
+        },
+        {
+          "name": "Delete Category",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/menu/categories/{{categoryId}}", "host": ["{{baseUrl}}"], "path": ["api","menu","categories","{{categoryId}}"] }
+          }
+        },
+        {
+          "name": "Get All Menu Items",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/menu/items", "host": ["{{baseUrl}}"], "path": ["api","menu","items"] }
+          }
+        },
+        {
+          "name": "Create Menu Item",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  pm.collectionVariables.set('menuItemId', pm.response.json().data.id);",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Special Platter\",\n  \"price\": 1200,\n  \"categoryId\": \"cat-deals\",\n  \"isAvailable\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/menu/items", "host": ["{{baseUrl}}"], "path": ["api","menu","items"] }
+          }
+        },
+        {
+          "name": "Get Menu Item by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/menu/items/{{menuItemId}}", "host": ["{{baseUrl}}"], "path": ["api","menu","items","{{menuItemId}}"] }
+          }
+        },
+        {
+          "name": "Update Menu Item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"price\": 1350,\n  \"isAvailable\": true\n}" },
+            "url": { "raw": "{{baseUrl}}/api/menu/items/item-zinger", "host": ["{{baseUrl}}"], "path": ["api","menu","items","item-zinger"] }
+          }
+        },
+        {
+          "name": "Delete Menu Item",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/menu/items/{{menuItemId}}", "host": ["{{baseUrl}}"], "path": ["api","menu","items","{{menuItemId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🏢 Tables & Floors",
+      "item": [
+        {
+          "name": "Get All Floors",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/tables/floors", "host": ["{{baseUrl}}"], "path": ["api","tables","floors"] }
+          }
+        },
+        {
+          "name": "Create Floor",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Rooftop\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/tables/floors", "host": ["{{baseUrl}}"], "path": ["api","tables","floors"] }
+          }
+        },
+        {
+          "name": "Get All Tables",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/tables", "host": ["{{baseUrl}}"], "path": ["api","tables"] }
+          }
+        },
+        {
+          "name": "Create Table",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"number\": 11,\n  \"seating\": 4,\n  \"floorId\": \"floor-ground\",\n  \"posX\": 4,\n  \"posY\": 1\n}" },
+            "url": { "raw": "{{baseUrl}}/api/tables", "host": ["{{baseUrl}}"], "path": ["api","tables"] }
+          }
+        },
+        {
+          "name": "Move Order to Another Table",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"newTableId\": \"tbl-g05\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/tables/orders/{{orderId}}/move", "host": ["{{baseUrl}}"], "path": ["api","tables","orders","{{orderId}}","move"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "📦 Inventory",
+      "item": [
+        {
+          "name": "Get All Inventory",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/inventory", "host": ["{{baseUrl}}"], "path": ["api","inventory"] }
+          }
+        },
+        {
+          "name": "Create Inventory Item",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  pm.collectionVariables.set('inventoryId', pm.response.json().data.id);",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Green Chili\",\n  \"quantity\": 5,\n  \"unit\": \"kg\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/inventory", "host": ["{{baseUrl}}"], "path": ["api","inventory"] }
+          }
+        },
+        {
+          "name": "Get Inventory Item by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/inventory/{{inventoryId}}", "host": ["{{baseUrl}}"], "path": ["api","inventory","{{inventoryId}}"] }
+          }
+        },
+        {
+          "name": "Update Inventory Item",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Green Chili (Fresh)\",\n  \"quantity\": 8\n}" },
+            "url": { "raw": "{{baseUrl}}/api/inventory/{{inventoryId}}", "host": ["{{baseUrl}}"], "path": ["api","inventory","{{inventoryId}}"] }
+          }
+        },
+        {
+          "name": "Adjust Stock (+)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"adjustment\": 20,\n  \"reason\": \"New delivery from supplier\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/inventory/inv-chicken-breast/adjust", "host": ["{{baseUrl}}"], "path": ["api","inventory","inv-chicken-breast","adjust"] }
+          }
+        },
+        {
+          "name": "Adjust Stock (—) Correction",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"adjustment\": -5,\n  \"reason\": \"Wastage/spillage correction\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/inventory/inv-oil/adjust", "host": ["{{baseUrl}}"], "path": ["api","inventory","inv-oil","adjust"] }
+          }
+        },
+        {
+          "name": "Delete Inventory Item",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/inventory/{{inventoryId}}", "host": ["{{baseUrl}}"], "path": ["api","inventory","{{inventoryId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "📋 Recipes",
+      "item": [
+        {
+          "name": "Get Recipe (Zinger Burger)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/recipes/item-zinger", "host": ["{{baseUrl}}"], "path": ["api","recipes","item-zinger"] }
+          }
+        },
+        {
+          "name": "Get Recipe (Chicken Biryani)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/recipes/item-chicken-bry", "host": ["{{baseUrl}}"], "path": ["api","recipes","item-chicken-bry"] }
+          }
+        },
+        {
+          "name": "Create Recipe for New Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [\n    { \"inventoryItemId\": \"inv-chicken-breast\", \"quantity\": 0.4 },\n    { \"inventoryItemId\": \"inv-spices\", \"quantity\": 0.02 },\n    { \"inventoryItemId\": \"inv-oil\", \"quantity\": 0.05 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/recipes/item-deal-a", "host": ["{{baseUrl}}"], "path": ["api","recipes","item-deal-a"] }
+          }
+        },
+        {
+          "name": "Update Recipe (Zinger — add cheese)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [\n    { \"inventoryItemId\": \"inv-chicken-breast\", \"quantity\": 0.18 },\n    { \"inventoryItemId\": \"inv-bun\", \"quantity\": 1 },\n    { \"inventoryItemId\": \"inv-lettuce\", \"quantity\": 0.03 },\n    { \"inventoryItemId\": \"inv-sauce\", \"quantity\": 0.02 },\n    { \"inventoryItemId\": \"inv-oil\", \"quantity\": 0.05 },\n    { \"inventoryItemId\": \"inv-spices\", \"quantity\": 0.01 },\n    { \"inventoryItemId\": \"inv-cheese\", \"quantity\": 1 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/recipes/item-zinger", "host": ["{{baseUrl}}"], "path": ["api","recipes","item-zinger"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🛵 Riders",
+      "item": [
+        {
+          "name": "Get All Riders",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/riders", "host": ["{{baseUrl}}"], "path": ["api","riders"] }
+          }
+        },
+        {
+          "name": "Create Rider",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Tariq Speedy\",\n  \"phone\": \"0313-7654321\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/riders", "host": ["{{baseUrl}}"], "path": ["api","riders"] }
+          }
+        },
+        {
+          "name": "Update Rider",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"phone\": \"0313-0000001\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/riders/rider-001", "host": ["{{baseUrl}}"], "path": ["api","riders","rider-001"] }
+          }
+        },
+        {
+          "name": "Delete Rider",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/riders/rider-003", "host": ["{{baseUrl}}"], "path": ["api","riders","rider-003"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🧾 Orders",
+      "item": [
+        {
+          "name": "List Orders (All)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders?page=1&limit=10",
+              "host": ["{{baseUrl}}"], "path": ["api","orders"],
+              "query": [{ "key": "page", "value": "1" }, { "key": "limit", "value": "10" }]
+            }
+          }
+        },
+        {
+          "name": "List Orders — Filter by Status (PENDING)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders?status=PENDING",
+              "host": ["{{baseUrl}}"], "path": ["api","orders"],
+              "query": [{ "key": "status", "value": "PENDING" }]
+            }
+          }
+        },
+        {
+          "name": "List Orders — Filter by Type (DELIVERY)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders?type=DELIVERY",
+              "host": ["{{baseUrl}}"], "path": ["api","orders"],
+              "query": [{ "key": "type", "value": "DELIVERY" }]
+            }
+          }
+        },
+        {
+          "name": "Create Order — DINE_IN",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  const data = pm.response.json().data;",
+            "  pm.collectionVariables.set('orderId', data.id);",
+            "  pm.test('Order created', () => pm.expect(data.status).to.eql('PENDING'));",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"DINE_IN\",\n  \"tableId\": \"tbl-g01\",\n  \"waiterId\": \"0300-1111004\",\n  \"customerName\": \"Rizwan Sahab\",\n  \"items\": [\n    { \"menuItemId\": \"item-zinger\", \"quantity\": 2, \"instructions\": \"Extra spicy\" },\n    { \"menuItemId\": \"item-fries-reg\", \"quantity\": 2 },\n    { \"menuItemId\": \"item-pepsi\", \"quantity\": 2 }\n  ],\n  \"instructions\": \"No onions in fries\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api","orders"] }
+          }
+        },
+        {
+          "name": "Create Order — TAKEAWAY",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  pm.collectionVariables.set('orderId', pm.response.json().data.id);",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"TAKEAWAY\",\n  \"customerName\": \"Asma Bibi\",\n  \"customerPhone\": \"0311-5566778\",\n  \"items\": [\n    { \"menuItemId\": \"item-chicken-bry-h\", \"quantity\": 1 },\n    { \"menuItemId\": \"item-naan\", \"quantity\": 2 },\n    { \"menuItemId\": \"item-lassi\", \"quantity\": 1 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api","orders"] }
+          }
+        },
+        {
+          "name": "Create Order — DELIVERY",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  pm.collectionVariables.set('orderId', pm.response.json().data.id);",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"DELIVERY\",\n  \"customerName\": \"Hamid Baig\",\n  \"customerPhone\": \"0333-9988001\",\n  \"riderId\": \"rider-001\",\n  \"deliveryCharges\": 150,\n  \"items\": [\n    { \"menuItemId\": \"item-beef-smash\", \"quantity\": 2 },\n    { \"menuItemId\": \"item-fries-lrg\", \"quantity\": 1 },\n    { \"menuItemId\": \"item-oreo-shake\", \"quantity\": 2 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api","orders"] }
+          }
+        },
+        {
+          "name": "Create Order — With Discount (Manager)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "if (pm.response.code === 201) {",
+            "  pm.collectionVariables.set('orderId', pm.response.json().data.id);",
+            "}"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"TAKEAWAY\",\n  \"customerName\": \"VIP Customer\",\n  \"discount\": 200,\n  \"items\": [\n    { \"menuItemId\": \"item-tower\", \"quantity\": 1 },\n    { \"menuItemId\": \"item-choc-shake\", \"quantity\": 1 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api","orders"] }
+          }
+        },
+        {
+          "name": "Get Order by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/orders/{{orderId}}", "host": ["{{baseUrl}}"], "path": ["api","orders","{{orderId}}"] }
+          }
+        },
+        {
+          "name": "Update Order Items",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"items\": [\n    { \"menuItemId\": \"item-zinger\", \"quantity\": 3 },\n    { \"menuItemId\": \"item-fries-lrg\", \"quantity\": 1 },\n    { \"menuItemId\": \"item-dew\", \"quantity\": 3 }\n  ],\n  \"instructions\": \"Updated — extra sauce please\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders/{{orderId}}", "host": ["{{baseUrl}}"], "path": ["api","orders","{{orderId}}"] }
+          }
+        },
+        {
+          "name": "Confirm Order → CONFIRMED (deducts inventory)",
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('Status is CONFIRMED', () => {",
+            "  pm.expect(pm.response.json().data.status).to.eql('CONFIRMED');",
+            "});"
+          ], "type": "text/javascript" } }],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"CONFIRMED\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders/{{orderId}}/status", "host": ["{{baseUrl}}"], "path": ["api","orders","{{orderId}}","status"] }
+          }
+        },
+        {
+          "name": "Advance Order → PREPARING",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"PREPARING\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders/{{orderId}}/status", "host": ["{{baseUrl}}"], "path": ["api","orders","{{orderId}}","status"] }
+          }
+        },
+        {
+          "name": "Complete Order → COMPLETED",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"COMPLETED\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders/{{orderId}}/status", "host": ["{{baseUrl}}"], "path": ["api","orders","{{orderId}}","status"] }
+          }
+        },
+        {
+          "name": "Mark Order Complimentary (Manager only)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/orders/{{orderId}}/complimentary", "host": ["{{baseUrl}}"], "path": ["api","orders","{{orderId}}","complimentary"] }
+          }
+        },
+        {
+          "name": "Cancel Order",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/orders/{{orderId}}", "host": ["{{baseUrl}}"], "path": ["api","orders","{{orderId}}"] }
+          }
+        },
+        {
+          "name": "Invalid Transition (PENDING→COMPLETED) — expects 400",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"COMPLETED\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders/{{orderId}}/status", "host": ["{{baseUrl}}"], "path": ["api","orders","{{orderId}}","status"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "💳 Payments",
+      "item": [
+        {
+          "name": "Get Payments for Order",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/payments/{{orderId}}", "host": ["{{baseUrl}}"], "path": ["api","payments","{{orderId}}"] }
+          }
+        },
+        {
+          "name": "Add Cash Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"payments\": [\n    { \"type\": \"CASH\", \"amount\": 1560 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/payments/{{orderId}}", "host": ["{{baseUrl}}"], "path": ["api","payments","{{orderId}}"] }
+          }
+        },
+        {
+          "name": "Add Split Payment (Cash + Bank)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"payments\": [\n    { \"type\": \"CASH\", \"amount\": 1000 },\n    { \"type\": \"BANK\", \"amount\": 560 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/payments/{{orderId}}", "host": ["{{baseUrl}}"], "path": ["api","payments","{{orderId}}"] }
+          }
+        },
+        {
+          "name": "Payment Mismatch — expects 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"payments\": [\n    { \"type\": \"CASH\", \"amount\": 100 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/payments/{{orderId}}", "host": ["{{baseUrl}}"], "path": ["api","payments","{{orderId}}"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "💰 Expenses",
+      "item": [
+        {
+          "name": "Get All Expenses",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/expenses", "host": ["{{baseUrl}}"], "path": ["api","expenses"] }
+          }
+        },
+        {
+          "name": "Get Expenses (Date Range)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/expenses?startDate=2025-01-01&endDate=2026-12-31",
+              "host": ["{{baseUrl}}"], "path": ["api","expenses"],
+              "query": [{ "key": "startDate", "value": "2025-01-01" }, { "key": "endDate", "value": "2026-12-31" }]
+            }
+          }
+        },
+        {
+          "name": "Create Expense",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Chicken & Beef Purchase\",\n  \"amount\": 18500,\n  \"description\": \"Weekly raw material purchase from wholesale market\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/expenses", "host": ["{{baseUrl}}"], "path": ["api","expenses"] }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "📊 Analytics",
+      "item": [
+        {
+          "name": "Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/analytics/dashboard", "host": ["{{baseUrl}}"], "path": ["api","analytics","dashboard"] }
+          }
+        },
+        {
+          "name": "Daily Sales (Today)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/sales/daily",
+              "host": ["{{baseUrl}}"], "path": ["api","analytics","sales","daily"]
+            }
+          }
+        },
+        {
+          "name": "Daily Sales (Specific Date)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/sales/daily?date=2026-04-19",
+              "host": ["{{baseUrl}}"], "path": ["api","analytics","sales","daily"],
+              "query": [{ "key": "date", "value": "2026-04-19" }]
+            }
+          }
+        },
+        {
+          "name": "Monthly Sales (April 2026)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/sales/monthly?year=2026&month=4",
+              "host": ["{{baseUrl}}"], "path": ["api","analytics","sales","monthly"],
+              "query": [{ "key": "year", "value": "2026" }, { "key": "month", "value": "4" }]
+            }
+          }
+        },
+        {
+          "name": "Daily Expenses (Today)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/analytics/expenses/daily", "host": ["{{baseUrl}}"], "path": ["api","analytics","expenses","daily"] }
+          }
+        },
+        {
+          "name": "Monthly Expenses (April 2026)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/expenses/monthly?year=2026&month=4",
+              "host": ["{{baseUrl}}"], "path": ["api","analytics","expenses","monthly"],
+              "query": [{ "key": "year", "value": "2026" }, { "key": "month", "value": "4" }]
+            }
+          }
+        },
+        {
+          "name": "Cancelled Orders (Daily)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/orders/cancelled?period=daily",
+              "host": ["{{baseUrl}}"], "path": ["api","analytics","orders","cancelled"],
+              "query": [{ "key": "period", "value": "daily" }]
+            }
+          }
+        },
+        {
+          "name": "Cancelled Orders (Monthly)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/orders/cancelled?period=monthly&year=2026&month=4",
+              "host": ["{{baseUrl}}"], "path": ["api","analytics","orders","cancelled"],
+              "query": [
+                { "key": "period", "value": "monthly" },
+                { "key": "year",   "value": "2026" },
+                { "key": "month",  "value": "4" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delivery Charges Summary",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{baseUrl}}/api/analytics/delivery-charges?startDate=2026-04-01&endDate=2026-04-30",
+              "host": ["{{baseUrl}}"], "path": ["api","analytics","delivery-charges"],
+              "query": [{ "key": "startDate", "value": "2026-04-01" }, { "key": "endDate", "value": "2026-04-30" }]
+            }
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "🔒 RBAC Edge Cases",
+      "item": [
+        {
+          "name": "Cashier tries discount → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"TAKEAWAY\",\n  \"customerName\": \"Test\",\n  \"discount\": 500,\n  \"items\": [\n    { \"menuItemId\": \"item-zinger\", \"quantity\": 1 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api","orders"] },
+            "description": "Login as Cashier first. Discount > 0 should return 403 Forbidden."
+          }
+        },
+        {
+          "name": "Cashier tries complimentary → 403",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"DINE_IN\",\n  \"tableId\": \"tbl-g02\",\n  \"customerName\": \"Free Meal\",\n  \"isComplimentary\": true,\n  \"items\": [\n    { \"menuItemId\": \"item-zinger\", \"quantity\": 1 }\n  ]\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api","orders"] },
+            "description": "Login as Cashier first. isComplimentary=true should return 403."
+          }
+        },
+        {
+          "name": "No Token → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api","orders"] }
+          }
+        },
+        {
+          "name": "Waiter tries to access analytics → 403",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": { "raw": "{{baseUrl}}/api/analytics/dashboard", "host": ["{{baseUrl}}"], "path": ["api","analytics","dashboard"] },
+            "description": "Login as Waiter first. Analytics requires MANAGER or SYSTEM_ADMIN."
+          }
+        },
+        {
+          "name": "Zod Validation — Missing required fields → 422",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"type\": \"DINE_IN\"\n}" },
+            "url": { "raw": "{{baseUrl}}/api/orders", "host": ["{{baseUrl}}"], "path": ["api","orders"] },
+            "description": "DINE_IN without tableId and items — should return 422 validation error."
+          }
+        }
+      ]
+    },
+
+    {
+      "name": "❤️ Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+          }
+        }
+      ]
+    }
+
+  ]
+}
